@@ -1,1 +1,172 @@
 
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZHABINA – Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#090909;color:#f5f0e5;font-family:Arial,sans-serif}
+.wrap{max-width:850px;margin:auto}
+h1{color:#d4af37;text-align:center;font-size:25px}
+h2{color:#d4af37}
+.panel,.booking{background:#171717;border:1px solid #80651f;border-radius:12px;padding:18px;margin:16px 0}
+input{width:100%;padding:13px;margin:8px 0;background:#222;color:white;border:1px solid #80651f;border-radius:7px}
+button{padding:12px 16px;margin:6px 4px 6px 0;border:0;border-radius:7px;font-weight:bold;cursor:pointer}
+.gold{background:#d4af37;color:#111}
+.red{background:#8e2929;color:white}
+.green{background:#28633c;color:white}
+.hidden{display:none}
+.muted{color:#bbb;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ZHABINA SIGNATURE TRANSFER</h1>
+<p style="text-align:center;color:#d4af37">ADMINISTRACIJA</p>
+
+<div id="login" class="panel">
+<h2>Prijava administratora</h2>
+<input id="email" type="email" placeholder="E-mail" autocomplete="username">
+<input id="password" type="password" placeholder="Lozinka" autocomplete="current-password">
+<button class="gold" id="loginBtn">PRIJAVI SE</button>
+<p id="loginMessage" class="muted"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="panel">
+<h2>Rezervacije</h2>
+<button class="gold" id="refreshBtn">OSVJEŽI</button>
+<button class="red" id="logoutBtn">ODJAVA</button>
+<p id="message" class="muted"></p>
+</div>
+<div id="bookings"></div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://bddabcmxxvscpafmospq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_LhMoZg9HTGG64-7ZAfQxcQ_sjYCRGJQ';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginBox = document.getElementById('login');
+const dashboard = document.getElementById('dashboard');
+const loginMessage = document.getElementById('loginMessage');
+const message = document.getElementById('message');
+const bookingsBox = document.getElementById('bookings');
+
+function showDashboard(show){
+  loginBox.classList.toggle('hidden',show);
+  dashboard.classList.toggle('hidden',!show);
+}
+
+function safe(value){
+  return String(value ?? '').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;',
+    '"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+async function loadBookings(){
+  message.textContent='Učitavanje rezervacija...';
+  bookingsBox.innerHTML='';
+
+  const {data,error}=await db
+    .from('booking_requests')
+    .select('*')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    message.textContent='Greška: '+error.message;
+    return;
+  }
+
+  message.textContent='Ukupno zahtjeva: '+data.length;
+
+  if(!data.length){
+    bookingsBox.textContent='Trenutno nema rezervacija.';
+    return;
+  }
+
+  data.forEach(b=>{
+    const card=document.createElement('div');
+    card.className='booking';
+    card.innerHTML=`
+      <h2>${safe(b.pickup)} → ${safe(b.destination)}</h2>
+      <p><b>Datum:</b> ${safe(b.pickup_date)} u ${safe(b.pickup_time)}</p>
+      <p><b>Putnici:</b> ${safe(b.passengers)}</p>
+      <p><b>Telefon:</b> ${safe(b.phone)}</p>
+      <p><b>Veliki koferi:</b> ${safe(b.large_suitcases)}</p>
+      <p><b>Male torbe:</b> ${safe(b.small_bags)}</p>
+      <p><b>Dječja sjedalica:</b> ${b.child_seat?'Da':'Ne'}</p>
+      <p><b>Sjedalica za bebe:</b> ${b.baby_car_seat?'Da':'Ne'}</p>
+      <p><b>Kolica za bebu:</b> ${b.baby_stroller?'Da':'Ne'}</p>
+      <p><b>Napomena:</b> ${safe(b.notes || 'Nema')}</p>
+      <p><b>Status:</b> ${safe(b.status)}</p>
+      <button class="green" data-id="${safe(b.id)}" data-status="approved">ODOBRI</button>
+      <button class="red" data-id="${safe(b.id)}" data-status="rejected">ODBIJ</button>
+    `;
+
+    card.querySelectorAll('button').forEach(button=>{
+      button.addEventListener('click',()=>{
+        updateStatus(button.dataset.id,button.dataset.status);
+      });
+    });
+
+    bookingsBox.appendChild(card);
+  });
+}
+
+async function updateStatus(id,status){
+  if(!confirm(status==='approved'?'Odobriti rezervaciju?':'Odbiti rezervaciju?'))return;
+
+  const {error}=await db
+    .from('booking_requests')
+    .update({status:status,reviewed_at:new Date().toISOString()})
+    .eq('id',id);
+
+  if(error){
+    message.textContent='Greška: '+error.message;
+    return;
+  }
+
+  message.textContent='Status je uspješno promijenjen.';
+  await loadBookings();
+}
+
+document.getElementById('loginBtn').addEventListener('click',async()=>{
+  loginMessage.textContent='Prijava...';
+
+  const {error}=await db.auth.signInWithPassword({
+    email:document.getElementById('email').value.trim(),
+    password:document.getElementById('password').value
+  });
+
+  if(error){
+    loginMessage.textContent='Prijava nije uspjela: '+error.message;
+    return;
+  }
+
+  showDashboard(true);
+  await loadBookings();
+});
+
+document.getElementById('refreshBtn').addEventListener('click',loadBookings);
+
+document.getElementById('logoutBtn').addEventListener('click',async()=>{
+  await db.auth.signOut();
+  showDashboard(false);
+});
+
+db.auth.getSession().then(async({data})=>{
+  if(data.session){
+    showDashboard(true);
+    await loadBookings();
+  }
+});
+</script>
+</body>
+</html>
+
