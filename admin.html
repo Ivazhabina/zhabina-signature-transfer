@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,36 +31,36 @@ button:disabled{opacity:.5;cursor:wait}
 <body>
 <div class="wrap">
 <h1>ZHABINA SIGNATURE TRANSFER</h1>
-<p style="text-align:center;color:#d4af37">ADMINISTRACIJA</p>
+<p style="text-align:center;color:#d4af37">ADMINISTRATION</p>
 
 <div id="login" class="panel">
-<h2>Prijava administratora</h2>
-<input id="email" type="email" placeholder="E-mail" autocomplete="username">
-<input id="password" type="password" placeholder="Lozinka" autocomplete="current-password">
-<button class="gold" id="loginBtn">PRIJAVI SE</button>
+<h2>Administrator Login</h2>
+<input id="email" type="email" placeholder="Email address" autocomplete="username">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button class="gold" id="loginBtn">LOG IN</button>
 <p id="loginMessage" class="muted"></p>
 </div>
 
 <div id="dashboard" class="hidden">
 <div class="panel">
-<h2>Rezervacije</h2>
-<button class="gold" id="refreshBtn">OSVJEŽI</button>
-<button class="red" id="logoutBtn">ODJAVA</button>
+<h2>Bookings</h2>
+<button class="gold" id="refreshBtn">REFRESH</button>
+<button class="red" id="logoutBtn">LOG OUT</button>
 <p id="message" class="muted"></p>
 </div>
 
 <div id="pendingSection" class="section">
-<h2 class="section-title">NA ČEKANJU <span id="pendingCount">0</span></h2>
+<h2 class="section-title">PENDING <span id="pendingCount">0</span></h2>
 <div id="pendingBookings"></div>
 </div>
 
 <div id="approvedSection" class="section">
-<h2 class="section-title">ODOBRENO <span id="approvedCount">0</span></h2>
+<h2 class="section-title">APPROVED <span id="approvedCount">0</span></h2>
 <div id="approvedBookings"></div>
 </div>
 
 <div id="rejectedSection" class="section">
-<h2 class="section-title">ODBIJENO <span id="rejectedCount">0</span></h2>
+<h2 class="section-title">REJECTED <span id="rejectedCount">0</span></h2>
 <div id="rejectedBookings"></div>
 </div>
 </div>
@@ -93,32 +92,32 @@ function renderBooking(b,container,canReview){
   const card=document.createElement('div');
   card.className='booking';
 
-  let statusText='Na čekanju';
+  let statusText='Pending';
   let statusClass='pending';
 
   if(b.status==='approved'){
-    statusText='Odobreno';
+    statusText='Approved';
     statusClass='approved';
   }else if(b.status==='rejected'){
-    statusText='Odbijeno';
+    statusText='Rejected';
     statusClass='rejected';
   }
 
   card.innerHTML=`
     <h2>${safe(b.pickup)} → ${safe(b.destination)}</h2>
-    <p><b>Datum:</b> ${safe(b.pickup_date)} u ${safe(b.pickup_time)}</p>
-    <p><b>Putnici:</b> ${safe(b.passengers)}</p>
-    <p><b>Telefon:</b> ${safe(b.phone)}</p>
-    <p><b>Veliki koferi:</b> ${safe(b.large_suitcases)}</p>
-    <p><b>Male torbe:</b> ${safe(b.small_bags)}</p>
-    <p><b>Dječja sjedalica:</b> ${b.child_seat?'Da':'Ne'}</p>
-    <p><b>Sjedalica za bebe:</b> ${b.baby_car_seat?'Da':'Ne'}</p>
-    <p><b>Kolica za bebu:</b> ${b.baby_stroller?'Da':'Ne'}</p>
-    <p><b>Napomena:</b> ${safe(b.notes || 'Nema')}</p>
+    <p><b>Pickup date:</b> ${safe(b.pickup_date)} at ${safe(b.pickup_time)}</p>
+    <p><b>Passengers:</b> ${safe(b.passengers)}</p>
+    <p><b>Phone:</b> ${safe(b.phone)}</p>
+    <p><b>Large suitcases:</b> ${safe(b.large_suitcases)}</p>
+    <p><b>Small bags:</b> ${safe(b.small_bags)}</p>
+    <p><b>Child seat:</b> ${b.child_seat?'Yes':'No'}</p>
+    <p><b>Infant car seat:</b> ${b.baby_car_seat?'Yes':'No'}</p>
+    <p><b>Baby stroller:</b> ${b.baby_stroller?'Yes':'No'}</p>
+    <p><b>Notes:</b> ${safe(b.notes || 'None')}</p>
     <p><b>Status:</b> <span class="status ${statusClass}">${statusText}</span></p>
     ${canReview ? `
-      <button class="green" data-status="approved">ODOBRI</button>
-      <button class="red" data-status="rejected">ODBIJ</button>
+      <button class="green" data-status="approved">APPROVE</button>
+      <button class="red" data-status="rejected">REJECT</button>
     ` : ''}
   `;
 
@@ -138,7 +137,7 @@ function renderSection(containerId,items,canReview){
   container.innerHTML='';
 
   if(!items.length){
-    container.innerHTML='<p class="muted">Nema rezervacija u ovoj kategoriji.</p>';
+    container.innerHTML='<p class="muted">No bookings in this category.</p>';
     return;
   }
 
@@ -146,7 +145,7 @@ function renderSection(containerId,items,canReview){
 }
 
 async function loadBookings(){
-  message.textContent='Učitavanje rezervacija...';
+  message.textContent='Loading bookings...';
 
   const {data,error}=await db
     .from('booking_requests')
@@ -154,7 +153,7 @@ async function loadBookings(){
     .order('created_at',{ascending:false});
 
   if(error){
-    message.textContent='Greška: '+error.message;
+    message.textContent='Error: '+error.message;
     return;
   }
 
@@ -170,18 +169,18 @@ async function loadBookings(){
   renderSection('approvedBookings',approved,false);
   renderSection('rejectedBookings',rejected,false);
 
-  message.textContent='Ukupno zahtjeva: '+data.length;
+  message.textContent='Total requests: '+data.length;
 }
 
 async function updateStatus(id,status,button){
   const question=status==='approved'
-    ?'Odobriti ovu rezervaciju?'
-    :'Odbiti ovu rezervaciju?';
+    ?'Are you sure you want to approve this booking?'
+    :'Are you sure you want to reject this booking?';
 
   if(!confirm(question))return;
 
   button.disabled=true;
-  message.textContent='Spremanje promjene...';
+  message.textContent='Saving changes...';
 
   const {data,error}=await db
     .from('booking_requests')
@@ -194,23 +193,23 @@ async function updateStatus(id,status,button){
     .maybeSingle();
 
   if(error){
-    message.textContent='Greška pri spremanju: '+error.message;
+    message.textContent='Error saving changes: '+error.message;
     button.disabled=false;
     return;
   }
 
   if(!data){
-    message.textContent='Status nije promijenjen. Provjeri administratorske dozvole u Supabaseu.';
+    message.textContent='Status was not changed. Please check administrator permissions in Supabase.';
     button.disabled=false;
     return;
   }
 
-  message.textContent='Promjena je spremljena.';
+  message.textContent='Booking status successfully updated.';
   await loadBookings();
 }
 
 document.getElementById('loginBtn').addEventListener('click',async()=>{
-  loginMessage.textContent='Prijava...';
+  loginMessage.textContent='Logging in...';
 
   const {error}=await db.auth.signInWithPassword({
     email:document.getElementById('email').value.trim(),
@@ -218,7 +217,7 @@ document.getElementById('loginBtn').addEventListener('click',async()=>{
   });
 
   if(error){
-    loginMessage.textContent='Prijava nije uspjela: '+error.message;
+    loginMessage.textContent='Login failed: '+error.message;
     return;
   }
 
