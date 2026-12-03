@@ -77,6 +77,40 @@ input[type="time"] {
   display: inline-block;
   visibility: visible;
   opacity: 1;
+}/* DODATNI POPRAVAK MOBILNOG PRIKAZA */
+.grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  gap: 8px;
+}
+
+.grid > div {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.grid input[type="date"],
+.grid input[type="time"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px 3px;
+  font-size: 12px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+label.check {
+  display: flex !important;
+  align-items: center;
+  color: #fff !important;
+}
+
+label.check span {
+  color: #fff !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 </style>
 </head>
