@@ -166,7 +166,10 @@ en:{heading:'Book your transfer',intro:'Private transfers with personal booking 
 };
 function setLang(lang){
  currentLang=lang;const t=T[lang];document.documentElement.lang=lang;
- ['heading','intro','l1','l2','l3','l4','l5','l6','luggage','l7','l8','seats','childText','infantText','boosterText','l9','send'].forEach(id=>document.getElementById(id).textContent=t[id]);
+['heading','intro','l1','l2','l3','l4','l5','l6','luggage','l7','l8','seats','l9','send'].forEach(id=>document.getElementById(id).textContent=t[id]);
+document.getElementById('childText').textContent=t.child;
+document.getElementById('infantText').textContent=t.infant;
+document.getElementById('boosterText').textContent=t.booster;
  document.getElementById('callText').textContent=t.call;
  document.getElementById('pickup').placeholder=t.pickup;
  document.getElementById('destination').placeholder=t.destination;
